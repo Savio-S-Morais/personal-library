@@ -4,7 +4,7 @@ from flask import Flask
 from flask_login import LoginManager
 from app.models.usuario import Usuario
 from app.services.user_service import buscar_usuario_por_nome
-from app.services.livro_service import obter_opcoes_selecao
+from app.services.livro_service import obter_opcoes_selecao, obter_total_livros
 
 def create_app():
     if os.getenv("FLASK_ENV") == "development":
@@ -20,11 +20,8 @@ def create_app():
     app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY')
     
     @app.context_processor
-    def inject_acervos():
-        from app.services.livro_service import obter_todos_os_livros
-        
-        livros = obter_todos_os_livros()
-        total = len(livros)
+    def inject_acervos():        
+        total = obter_total_livros()
         meta = 1000
         progresso = (total/meta) * 100
         
