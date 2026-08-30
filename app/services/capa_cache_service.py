@@ -3,8 +3,7 @@ from app.services.api_planilhas import verificar_planilha_de_trabalho
 
 ABA_CACHE = "CacheCapas"
 
-def carregar_cache():
-    sheet = verificar_planilha_de_trabalho(ABA_CACHE)
+def carregar_cache(sheet):
     registros = sheet.get_all_records()
     
     cache = {}
@@ -48,7 +47,7 @@ def salvar_cache(sheet, cache, isbn, url, fonte, status):
         
     atualizado_em = agora.strftime("%Y-%m-%d %H:%M:%S")
     
-    celula = sheet.find(isbn)
+    registro = cache.get(isbn)
     
     valores = [
         isbn,
@@ -59,8 +58,8 @@ def salvar_cache(sheet, cache, isbn, url, fonte, status):
         tentar_novamente
     ]
     
-    if celula:
-        linha = celula.row
+    if registro:
+        linha = registro.row
         
         sheet.update(
             f"A{ linha }:F{linha}",

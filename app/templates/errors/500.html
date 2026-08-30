@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <script>
+        const theme = localStorage.getItem('theme');
+        if(theme){
+            document.documentElement.setAttribute(
+                'data-bs-theme',
+                theme
+            );
+        }
+    </script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Erro interno | Biblioteca</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style/style.css') }}">
+</head>
+<body class="error-page">
+    <main class="error-container">
+        <section class="error-card" aria-labelledby="error-title">
+            <div class="error-badge">
+                <span aria-hidden="true">500</span>
+                <span>Erro interno</span>
+            </div>
+            <div class="error-image-wrapper">
+                <img
+                    src="{{ url_for('static', filename='img/lain_fix_server_error.jpg') }}"
+                    alt="Ilustração representando um problema no servidor"
+                    class="error-image"
+                >
+            </div>
+            <div class="error-content">
+                <h1 id="error-title">
+                    Ops! Algo deu errado.
+                </h1>
+                <p class="error-description">
+                    Parece que encontramos um problema inesperado no servidor.
+                    Não se preocupe, já estamos trabalhando para corrigir isso.
+                </p>
+                <p class="error-hint">
+                    Você pode tentar voltar para a página inicial e continuar
+                    navegando pela biblioteca.
+                </p>
+                <a href="{{ url_for('main.home') }}" class="btn-error-home">
+                    <span aria-hidden="true">←</span>
+                    Voltar para a página inicial
+                </a>
+            </div>
+        </section>
+        <footer class="error-footer">
+            <span>Erro 500</span>
+            <span aria-hidden="true">•</span>
+            <span>Servidor indisponível no momento</span>
+        </footer>
+    </main>
+</body>
+</html>

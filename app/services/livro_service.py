@@ -69,8 +69,8 @@ def obter_todos_os_livros():
     livros = aba_livro.get_all_records()
     vinculos = aba_LivroCategoria.get_all_records()
     
-    cache_capas = carregar_cache()
     aba_cache = obter_aba_cache()
+    cache_capas = carregar_cache(aba_cache)
     
     if not livros:
         return []
@@ -96,3 +96,9 @@ def obter_todos_os_livros():
         )
                 
     return livros
+
+def obter_total_livros():
+    sheet = verificar_planilha_de_trabalho("Livro")
+    ids = sheet.col_values(1)
+    
+    return max(0, len(ids) - 1)
