@@ -454,3 +454,200 @@ body {
     background-color:#1d4ed8;
     color:white;
 }
+
+/* =========================================================
+Página de erro 500
+========================================================= */
+
+.error-page {
+    min-height: 100vh;
+    min-height: 100dvh;
+    margin: 0;
+    padding: 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bs-body-bg);
+    color: var(--bs-body-color);
+}
+
+.error-container {
+    width: 100%;
+    max-width: 520px;
+    margin: auto;
+}
+
+.error-card {
+    width: 100%;
+    padding: 1.25rem;
+    background: var(--card-bg);
+    color: var(--bs-body-color);
+    border: 1px solid var(--border-color);
+    border-radius: 18px;
+    box-shadow: 0 10px 25px var(--shadow-color);
+}
+
+/* Indicador do erro */
+
+.error-badge {
+    width: fit-content;
+    margin: 0 auto 1rem;
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .4rem .75rem;
+    border-radius: 999px;
+    background: rgba(220, 38, 38, .10);
+    color: #dc2626;
+    font-size: .8rem;
+    font-weight: 600;
+}
+
+.error-badge span:first-child {
+    font-weight: 800;
+}
+
+/* Imagem */
+.error-image-wrapper {
+    width: 100%;
+    overflow: hidden;
+    margin-bottom: 1.25rem;
+    border-radius: 14px;
+    background: var(--bs-body-bg);
+}
+
+.error-image {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 280px;
+    object-fit: cover;
+}
+
+/* Conteúdo */
+.error-content {
+    text-align: center;
+}
+
+.error-content h1 {
+    margin: 0 0 .75rem;
+    color: var(--bs-body-color);
+    font-size: 1.65rem;
+    line-height: 1.2;
+    font-weight: 700;
+}
+
+.error-description {
+    margin: 0 auto .75rem;
+    max-width: 430px;
+    color: var(--bs-body-color);
+    opacity: .8;
+    font-size: .95rem;
+    line-height: 1.6;
+}
+
+.error-hint {
+    margin: 0 auto 1.5rem;
+    max-width: 420px;
+    color: var(--bs-body-color);
+    opacity: .6;
+    font-size: .85rem;
+    line-height: 1.5;
+}
+
+/* Botão */
+.btn-error-home {
+    width: 100%;
+    min-height: 48px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    padding: .75rem 1rem;
+    border-radius: 10px;
+    border: none;
+    background: var(--accent);
+    color: #fff;
+    font-size: .95rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition:
+        background-color .2s ease,
+        transform .2s ease,
+        box-shadow .2s ease;
+}
+
+.btn-error-home:hover {
+    background: #1d4ed8;
+    color: #fff;
+    transform: translateY(-2px);
+    box-shadow: 0 5px 12px rgba(37, 99, 235, .25);
+}
+
+.btn-error-home:focus-visible {
+    outline: 3px solid rgba(37, 99, 235, .35);
+    outline-offset: 3px;
+}
+
+.btn-error-home span {
+    font-size: 1.2rem;
+    line-height: 1;
+}
+
+/* Rodapé */
+.error-footer {
+    margin-top: 1rem;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: .4rem;
+    color: var(--bs-body-color);
+    opacity: .45;
+    font-size: .75rem;
+    text-align: center;
+}
+
+/* =========================================================
+Desktop
+========================================================= */
+
+@media (min-width: 576px) {
+
+    .error-page {
+        padding: 2rem;
+    }
+
+    .error-card {
+        padding: 2rem;
+    }
+
+    .error-content h1 {
+        font-size: 2rem;
+    }
+
+    .error-image {
+        max-height: 320px;
+    }
+
+    .btn-error-home {
+        width: auto;
+        min-width: 230px;
+    }
+
+}
+
+/* =========================================================
+Acessibilidade
+========================================================= */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .btn-error-home {
+        transition: none;
+    }
+
+    .btn-error-home:hover {
+        transform: none;
+    }
+
+}
