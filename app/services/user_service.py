@@ -8,11 +8,11 @@ def buscar_usuario_por_nome(username):
             return usuario
     return None
 
-def salvar_usuario(username, password_hash):
+def salvar_usuario(username, password_hash, role="USER"):
     sheet = verificar_planilha_de_trabalho("Usuarios")
     registros = sheet.get_all_records()
     id = [int(r['id_user']) for r in registros if r['id_user']]
     novo_id = max(id) + 1 if id else 1
     
     sheet = verificar_planilha_de_trabalho("Usuarios")
-    sheet.append_row([novo_id, username, password_hash])
+    sheet.append_row([novo_id, username, password_hash, role])

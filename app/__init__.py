@@ -43,7 +43,11 @@ def create_app():
     def load_user(username):
         user_data = buscar_usuario_por_nome(username)
         if user_data:
-            return Usuario(id=user_data['id_user'], nome=user_data['username'])
+            return Usuario(
+                    id=user_data['id_user'],
+                    nome=user_data['username'],
+                    role=user_data.get('role', 'USER')
+                )
         return None
         
     app.register_blueprint(main_bp)

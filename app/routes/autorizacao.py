@@ -18,7 +18,11 @@ def login():
         user_data = buscar_usuario_por_nome(username)
         
         if user_data and user_data['password'] == hash(password):
-            user = Usuario(id=user_data['username'], nome=user_data['username'])
+            user = Usuario(
+                    id=user_data['username'],
+                    nome=user_data['username'],
+                    role=user_data.get('role', 'USER')
+                )
             login_user(user)
             return redirect(url_for('main.home'))
         
