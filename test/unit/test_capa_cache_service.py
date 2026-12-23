@@ -17,7 +17,7 @@ class TestCapaCacheService(unittest.TestCase):
         mock_sheet = MagicMock()
         mock_sheet.get_all_records.return_value = []
         mock_verificar.return_value = mock_sheet
-        cache = carregar_cache()
+        cache = carregar_cache(mock_sheet)
         self.assertEqual(cache, {})
       
     @patch('app.services.capa_cache_service.verificar_planilha_de_trabalho')    
@@ -35,7 +35,7 @@ class TestCapaCacheService(unittest.TestCase):
         mock_sheet = MagicMock()
         mock_sheet.get_all_records.return_value = registro
         mock_verificar.return_value = mock_sheet
-        cache = carregar_cache()
+        cache = carregar_cache(mock_sheet)
         
         self.assertTrue(cache["978857888"])
         self.assertEqual(cache["978857888"]["status"], "SUCCESS")
@@ -48,7 +48,7 @@ class TestCapaCacheService(unittest.TestCase):
             "url_capa": "..."
         }]
         mock_verficar.return_value = mock_sheet
-        cache = carregar_cache()
+        cache = carregar_cache(mock_sheet)
         self.assertEqual(cache, {})    
     
     # Testes obter_do_cache()
