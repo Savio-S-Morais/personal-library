@@ -4,7 +4,7 @@ class Usuario(UserMixin):
     def __init__(self, id, nome, role="USER"):
         self.id = id
         self.nome = nome
-        self.role = role
+        self.role = role.strip().upper() if role else "USER"
         
     @property
     def is_admin(self):

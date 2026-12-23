@@ -21,7 +21,7 @@ def login():
             user = Usuario(
                     id=user_data['username'],
                     nome=user_data['username'],
-                    role=user_data.get('role', 'USER')
+                    role=user_data.get('role', 'USER').strip().upper()
                 )
             login_user(user)
             return redirect(url_for('main.home'))
