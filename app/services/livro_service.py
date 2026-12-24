@@ -1,7 +1,7 @@
 from datetime import datetime
 from functools import lru_cache # Adiciona cache para evitar chamadas repetitivas à API
 from app.services.api_planilhas import verificar_planilha_de_trabalho
-from app.services.livro_categoria_service import vincular_livro_categoria
+from app.services.livro_categoria_service import vincular_livro_categoria, atualizar_vinculos_categorias
 from app.services.capa_cache_service import carregar_cache, obter_aba_cache
 from app.services.capa_service import obter_capa
 
@@ -20,6 +20,53 @@ def obter_opcoes_selecao(aba_nome):
 def limpar_cache_opcoes():
     # Chame esta função quando adicionar um novo autor/editora/acervo
     obter_opcoes_selecao.cache_clear()
+    
+def validar_dados_livro(dados):
+    status_permitidos = [
+        "Disponível",
+        "Em leitura",
+        "Emprestado",
+        "Desaparecido"
+    ]
+
+    if dados.get("status") not in status_permitidos:
+        return False, "Status inválido"
+
+    try:
+        ano = int(dados.get("anoPublicacao"))
+        ano_atual = datetime.now().year
+
+        if ano < 0:
+            return False, "O ano não pode ser negativo"
+
+        if ano > ano_atual:
+            return False, f"O ano não pode ser maior que {ano_atual}"
+
+    except (ValueError, TypeError):
+        return False, "O ano deve ser um número válido"
+
+    campos_obrigatorios = [
+        "titulo",
+        "autor",
+        "editora",
+        "acervo"
+    ]
+
+    for campo in campos_obrigatorios:
+        if not str(dados.get(campo, "")).strip():
+            return False, f"O campo {campo} é obrigatório"
+
+    return True, ano
+    
+def obter_livro_por_id(id_livro):
+    sheet = verificar_planilha_de_trabalho("Livro")
+    registros = sheet.get_all_records() 
+    
+    for livro in registros:
+         if str(livro.get("id_livro", "")).strip() == str(id_livro).strip():
+            return livro
+
+    return None
 
 def adicionar_livro(dados):
     sheet = verificar_planilha_de_trabalho("Livro")
@@ -61,6 +108,62 @@ def adicionar_livro(dados):
         return False, f"Erro ao vincular categorias: {', '.join(map(str, erros))}"
       
     return True, novo_id
+
+def atualizar_livro(id_livro, dados):
+    sucesso, resultado = validar_dados_livro(dados)
+
+    if not sucesso:
+        return False, resultado
+
+    ano = resultado
+
+    # Localiza o livro e sua linha na planilha
+    sheet = verificar_planilha_de_trabalho("Livro")
+    registros = sheet.get_all_records()
+
+    numero_linha = None
+
+    for linha, livro in enumerate(registros, start=2):
+        if str(livro.get("id_livro", "")).strip() == str(id_livro).strip():
+            numero_linha = linha
+            break
+
+    if numero_linha is None:
+        return False, "Livro não encontrado"
+
+    # Prepara o registro atualizado
+    novo_registro = [
+        int(id_livro),
+        dados["titulo"].strip(),
+        ano,
+        dados.get("ISBN", "").strip(),
+        dados["status"],
+        dados["autor"],
+        dados["editora"],
+        dados["acervo"]
+    ]
+
+    try:
+        sheet.update(
+            range_name=f"A{numero_linha}:H{numero_linha}",
+            values=[novo_registro]
+        )
+
+        categorias = dados.get("categorias", [])
+
+        sucesso_categorias = atualizar_vinculos_categorias(
+            id_livro,
+            categorias
+        )
+
+        if not sucesso_categorias:
+            return False, "Livro atualizado, mas houve erro ao atualizar as categorias"
+
+        return True, id_livro
+
+    except Exception as erro:
+        print(f"Erro ao atualizar livro: {erro}")
+        return False, "Não foi possível atualizar o livro"
 
 def obter_todos_os_livros():
     aba_livro = verificar_planilha_de_trabalho("Livro")
