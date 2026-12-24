@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import patch, MagicMock
 from datetime import datetime
-from app.services.livro_service import adicionar_livro, obter_opcoes_selecao, limpar_cache_opcoes
+from app.services.livro_service import adicionar_livro, obter_opcoes_selecao, limpar_cache_opcoes, obter_livro_por_id, atualizar_livro
 
 class TestLivroService(unittest.TestCase):
     def setUp(self):
@@ -98,3 +98,112 @@ class TestLivroService(unittest.TestCase):
         self.assertTrue(sucesso)
         self.assertEqual(novo_id, 2)
         mock_sheet.append_row.assert_called()
+        
+    @patch('app.services.livro_service.verificar_planilha_de_trabalho')
+    def test_atualizar_livro_sucesso(self, mock_verificar):
+        mock_sheet = MagicMock()
+        mock_sheet.get_all_records.return_value = [
+            {
+                'id_livro': 1,
+                'titulo': 'One Piece',
+                'anoPublicacao': 1997,
+                'ISBN': '123',
+                'status': 'Disponível',
+                'autor': 'Eiichiro Oda',
+                'editora': 'Panini',
+                'acervo': 'Pessoal'
+            }
+        ]
+
+        mock_verificar.return_value = mock_sheet
+
+        dados = {
+            'titulo': 'One Piece - Volume 100',
+            'anoPublicacao': '2025',
+            'ISBN': '1234567890',
+            'status': 'Em leitura',
+            'autor': 'Eiichiro Oda',
+            'editora': 'Panini',
+            'acervo': 'Pessoal',
+            'categorias': []
+        }
+
+        with patch(
+            'app.services.livro_service.atualizar_vinculos_categorias',
+            return_value=True
+        ):
+            sucesso, resultado = atualizar_livro(1, dados)
+
+        self.assertTrue(sucesso)
+        self.assertEqual(resultado, 1)
+
+        mock_sheet.update.assert_called_once_with(
+            range_name="A2:H2",
+            values=[[
+                1,
+                'One Piece - Volume 100',
+                2025,
+                '1234567890',
+                'Em leitura',
+                'Eiichiro Oda',
+                'Panini',
+                'Pessoal'
+            ]]
+        )
+
+
+    @patch('app.services.livro_service.verificar_planilha_de_trabalho')
+    def test_atualizar_livro_inexistente(self, mock_verificar):
+        mock_sheet = MagicMock()
+        mock_sheet.get_all_records.return_value = []
+
+        mock_verificar.return_value = mock_sheet
+
+        dados = {
+            'titulo': 'Livro inexistente',
+            'anoPublicacao': '2025',
+            'status': 'Disponível',
+            'autor': 'Autor',
+            'editora': 'Editora',
+            'acervo': 'Pessoal',
+            'categorias': []
+        }
+
+        sucesso, mensagem = atualizar_livro(99, dados)
+
+        self.assertFalse(sucesso)
+        self.assertEqual(mensagem, "Livro não encontrado")
+
+        mock_sheet.update.assert_not_called()
+
+
+    def test_atualizar_livro_com_status_invalido(self):
+        dados = {
+            'titulo': 'Livro',
+            'anoPublicacao': '2025',
+            'status': 'Lido',
+            'autor': 'Autor',
+            'editora': 'Editora',
+            'acervo': 'Pessoal'
+        }
+
+        sucesso, mensagem = atualizar_livro(1, dados)
+
+        self.assertFalse(sucesso)
+        self.assertEqual(mensagem, "Status inválido")
+
+
+    def test_atualizar_livro_com_ano_invalido(self):
+        dados = {
+            'titulo': 'Livro',
+            'anoPublicacao': '-10',
+            'status': 'Disponível',
+            'autor': 'Autor',
+            'editora': 'Editora',
+            'acervo': 'Pessoal'
+        }
+
+        sucesso, mensagem = atualizar_livro(1, dados)
+
+        self.assertFalse(sucesso)
+        self.assertEqual(mensagem, "O ano não pode ser negativo")
