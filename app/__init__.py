@@ -40,6 +40,10 @@ def create_app():
     def forbidden_error(error):
         return render_template("errors/403.html"), 403
     
+    @app.errorhandler(429)
+    def api_error(error):
+        return render_template("errors/500.html"), 429
+    
     @app.errorhandler(500)
     def internal_server_error(error):
         return render_template("errors/500.html"), 500

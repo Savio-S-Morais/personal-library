@@ -25,6 +25,8 @@ def editar_livro(id_livro):
 
         # Recupera as categorias selecionadas.
         dados["categorias"] = request.form.getlist("categoria[]")
+        # Remove o campo original para evitar duplicidade
+        dados.pop("categoria[]", None)
 
         sucesso, mensagem = atualizar_livro(id_livro, dados)
 
