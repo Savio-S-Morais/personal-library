@@ -14,6 +14,7 @@ def create_app():
     from .routes.api import api_bp
     from .routes.cadastrar import cadastrar_bp
     from .routes.autorizacao import auth_bp
+    from .routes.editar_livros import editar_livros_bp
     
     app = Flask(__name__)
     
@@ -58,5 +59,6 @@ def create_app():
     app.register_blueprint(api_bp)
     app.register_blueprint(cadastrar_bp)
     app.register_blueprint(auth_bp)
+    app.register_blueprint(editar_livros_bp)
 
     return app

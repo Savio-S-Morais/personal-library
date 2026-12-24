@@ -7,7 +7,7 @@
                 <div class="card-body p-3 p-md-4 p-lg-5">
                     <h3 class="mb-4">
                         <i class="bi bi-book cadastro-icon"></i>
-                        Cadastrar Livro
+                        {{ "Editar Livro" if modo_edicao else "Cadastrar Livro" }}
                     </h3>
                     {% with messages = get_flashed_messages(with_categories=true) %}
                         {% if messages %}
@@ -42,6 +42,7 @@
                                     name="titulo"
                                     class="form-control"
                                     placeholder="Ex.: Dom Casmurro"
+                                    value="{{ livro.titulo if modo_edicao else '' }}"
                                     required>
 
                                 <div class="invalid-feedback">
@@ -61,6 +62,7 @@
                                     min="0"
                                     max="{{ ano_atual }}"
                                     placeholder="Ex.: {{ ano_atual }}"
+                                    value="{{ livro.anoPublicacao if modo_edicao else '' }}"
                                     required>
 
                                 <div class="invalid-feedback">
@@ -82,7 +84,8 @@
                                     name="ISBN"
                                     class="form-control"
                                     pattern="[0-9]{10,13}"
-                                    maxlength="13">
+                                    maxlength="13"
+                                    value="{{ livro.ISBN if modo_edicao else '' }}">
 
                                 <div class="form-text">
                                     Informe somente números.
@@ -106,7 +109,11 @@
 
                                 <select name="autor" class="form-select" required>
                                     {% for autor in autores %}
-                                        <option>{{ autor }}</option>
+                                        <option
+                                            value="{{ autor }}"
+                                            {% if modo_edicao and autor == livro.autor %}selected{% endif %}>
+                                            {{ autor }}
+                                        </option>
                                     {% endfor %}
                                 </select>
 
@@ -122,7 +129,12 @@
 
                                 <select name="editora" class="form-select" required>
                                     {% for editora in editoras %}
-                                        <option>{{ editora }}</option>
+                                        <option
+                                            value="{{ editora }}"
+                                            {% if modo_edicao and editora == livro.editora %}
+                                            selected{% endif %}>
+                                            {{ editora }}
+                                        </option>
                                     {% endfor %}
                                 </select>
 
@@ -150,7 +162,9 @@
                                     required>
 
                                     {% for categoria in categorias %}
-                                        <option value="{{ categoria }}">
+                                        <option
+                                            value="{{ categoria }}"
+                                            {% if modo_edicao and categoria in categorias_selecionadas %}selected{% endif %}>
                                             {{ categoria }}
                                         </option>
                                     {% endfor %}
@@ -188,7 +202,10 @@
 
                                 <select name="acervo" class="form-select" required>
                                     {% for acervo in acervos %}
-                                        <option>{{ acervo }}</option>
+                                        <option
+                                            value="{{ acervo }}"
+                                            {% if modo_edicao and acervo == livro.acervo %}selected{% endif %}>{{ acervo }}
+                                        </option>
                                     {% endfor %}
                                 </select>
 
@@ -208,10 +225,15 @@
 
                                 <select name="status" class="form-select">
 
-                                    <option selected>Disponível</option>
-                                    <option>Em leitura</option>
-                                    <option>Emprestado</option>
-                                    <option>Desaparecido</option>
+                                    {% for status in ["Disponível", "Em leitura", "Emprestado", "Desaparecido"] %}
+                                        <option
+                                            value="{{ status }}"
+                                            {% if modo_edicao and status == livro.status %}selected
+                                            {% elif not modo_edicao and status == "Disponível" %}selected
+                                            {% endif %}>
+                                            {{ status }}
+                                        </option>
+                                    {% endfor %}
 
                                 </select>
                             </div>
@@ -226,10 +248,9 @@
                                 Voltar
                             </a>
 
-                            <button type="submit"
-                                    class="btn btn-primary">
+                            <button type="submit" class="btn btn-primary">
                                 <i class="bi bi-check-circle"></i>
-                                Cadastrar Livro
+                                {{ "Salvar Alterações" if modo_edicao else "Cadastrar Livro" }}
                             </button>
 
                         </div>

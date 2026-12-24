@@ -40,5 +40,17 @@
                 </span>
             </div>
         </div>
+        <!-- Atualização (disponivel apenas para ADMIN) -->
+         {% if current_user.is_authenticated and current_user.is_admin %}
+            <div class="text-end mt-2">
+                <a
+                    href="{{ url_for('editar_livros.editar_livro', id_livro=livro.id_livro) }}"
+                    class="btn btn-sm btn-outline-primary"
+                    title="Editar livro">
+                    <i class="bi bi-pencil"></i>
+                    Editar
+                </a>
+            </div>
+        {% endif %}
     </div>
 </div>
