@@ -60,13 +60,30 @@ def validar_dados_livro(dados):
     
 def obter_livro_por_id(id_livro):
     sheet = verificar_planilha_de_trabalho("Livro")
-    registros = sheet.get_all_records() 
-    
-    for livro in registros:
-         if str(livro.get("id_livro", "")).strip() == str(id_livro).strip():
-            return livro
+    registros = sheet.get_all_records()
 
-    return None
+    livro_encontrado = None
+
+    for livro in registros:
+        if str(livro.get("id_livro", "")).strip() == str(id_livro).strip():
+            livro_encontrado = livro
+            break
+
+    if not livro_encontrado:
+        return None
+
+    # Recupera as categorias vinculadas ao livro.
+    sheet_categorias = verificar_planilha_de_trabalho("LivroCategoria")
+    vinculos = sheet_categorias.get_all_records()
+
+    livro_encontrado["categorias"] = [
+        vinculo.get("id_categoria")
+        for vinculo in vinculos
+        if str(vinculo.get("id_livro", "")).strip() == str(id_livro).strip()
+    ]
+
+    return livro_encontrado
+
 
 def adicionar_livro(dados):
     sheet = verificar_planilha_de_trabalho("Livro")
