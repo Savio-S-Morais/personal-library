@@ -108,7 +108,7 @@
                                 </label>
 
                                 <select name="autor" class="form-select" required>
-                                    {% for autor in autores %}
+                                    {% for autor in autores|sort %}
                                         <option
                                             value="{{ autor }}"
                                             {% if modo_edicao and autor == livro.autor %}selected{% endif %}>
@@ -128,7 +128,7 @@
                                 </label>
 
                                 <select name="editora" class="form-select" required>
-                                    {% for editora in editoras %}
+                                    {% for editora in editoras|sort %}
                                         <option
                                             value="{{ editora }}"
                                             {% if modo_edicao and editora == livro.editora %}
@@ -161,7 +161,7 @@
                                     style="height:120px"
                                     required>
 
-                                    {% for categoria in categorias %}
+                                    {% for categoria in categorias|sort %}
                                         <option
                                             value="{{ categoria }}"
                                             {% if modo_edicao and categoria in categorias_selecionadas %}selected{% endif %}>
