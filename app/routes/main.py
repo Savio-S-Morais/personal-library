@@ -29,7 +29,7 @@ def listar_acervo(nomeAcervo):
     # Usa-se o show_meta=False para esconder o contador de meta da tela
     return render_template('home.html',
                            livros=livros_filtrados,
-                           header_text=f"Bem-vindo ao acervo {nomeAcervo}",
+                           header_text=f"Bem-vindo ao acervo {nomeAcervo} ({len(livros_filtrados)} livros)",
                            show_meta=False)
 
 
