@@ -209,10 +209,17 @@ def obter_todos_os_livros():
         isbn = livro.get("ISBN", "")
         livro['categorias'] = mapa_categorias.get(id_livro, [])
         
+        is_manga = any(
+            str(categoria).strip().casefold() == "mangá"
+            for categoria in livro["categorias"]
+        )
+        
         livro['url_capa'] = obter_capa(
             isbn,
             cache_capas,
-            aba_cache
+            aba_cache,
+            titulo=livro.get("titulo"),
+            is_manga=is_manga
         )
                 
     return livros

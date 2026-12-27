@@ -1,6 +1,8 @@
 import os
+import re
 import requests
 import time
+from urllib.parse import quote
 from app.services.capa_cache_service import obter_do_cache, salvar_cache, pode_tentar_novamente
 
 GOOGLE_BOOKS_KEY = os.getenv("API_KEY")
@@ -82,34 +84,46 @@ def buscar_google_books(isbn):
         except requests.RequestException:
             return None
     
-def obter_capa(isbn, cache, aba_cache):
+def obter_capa(isbn, cache, aba_cache, titulo=None, is_manga=False):
+    """
+    Obtém a capa de um livro ou mangá.
 
+    Ordem de busca:
+    1. Cache
+    2. OpenLibrary
+    3. Google Books
+    4. Manga Shelf (somente mangás)
+    """
+
+    imagem_padrao = "/static/img/sem_capa.jpg"
+
+    isbn = str(isbn).strip() if isbn else ""
+
+    # Mangás sem ISBN não utilizam cache nem APIs baseadas em ISBN.
     if not isbn:
-        return "/static/img/sem_capa.jpg"
+        if is_manga:
+            capa = buscar_manga_shelf(titulo)
+            return capa or imagem_padrao
 
-    isbn = str(isbn).strip()
+        return imagem_padrao
 
-    # Verifica cache existente
+    # Verifica o cache antes de consultar as APIs.
     registro = obter_do_cache(cache, isbn)
 
     if registro:
-
         status = registro.get("status")
 
         if status == "FOUND":
             return registro["url_capa"]
 
         if status in ["NOT_FOUND", "ERROR"]:
-
             if not pode_tentar_novamente(registro):
                 return registro["url_capa"]
 
-
-    # Tenta Open Library
+    # Primeira tentativa: OpenLibrary.
     capa = buscar_openlibrary(isbn)
 
     if capa:
-
         salvar_cache(
             aba_cache,
             cache,
@@ -118,51 +132,145 @@ def obter_capa(isbn, cache, aba_cache):
             "OpenLibrary",
             "FOUND"
         )
-
         return capa
 
-
-    # Tenta Google Books
+    # Segunda tentativa: Google Books.
     resultado_google = buscar_google_books(isbn)
 
     if resultado_google:
-
         if resultado_google["status"] == "FOUND":
+            capa = resultado_google["url"]
 
             salvar_cache(
                 aba_cache,
                 cache,
                 isbn,
-                resultado_google["url"],
+                capa,
                 "GoogleBooks",
                 "FOUND"
             )
-
-            return resultado_google["url"]
-
+            return capa
 
         if resultado_google["status"] == "ERROR":
-
             salvar_cache(
                 aba_cache,
                 cache,
                 isbn,
-                "/static/img/sem_capa.jpg",
+                imagem_padrao,
                 "GoogleBooks",
                 "ERROR"
             )
+            return imagem_padrao
 
-            return "/static/img/sem_capa.jpg"
+    # Terceira tentativa: Manga Shelf.
+    if is_manga:
+        capa = buscar_manga_shelf(titulo)
 
+        if capa:
+            salvar_cache(
+                aba_cache,
+                cache,
+                isbn,
+                capa,
+                "MangaShelf",
+                "FOUND"
+            )
+            return capa
 
-    # Não encontrou em nenhuma fonte
+    # Nenhuma fonte encontrou a capa.
     salvar_cache(
         aba_cache,
         cache,
         isbn,
-        "/static/img/sem_capa.jpg",
+        imagem_padrao,
         "NONE",
         "NOT_FOUND"
     )
 
-    return "/static/img/sem_capa.jpg"
+    return imagem_padrao
+
+def extrair_titulo_volume(titulo_com_volume):
+    """
+    Separa o título do mangá e o número do volume.
+
+    Exemplo:
+    'One piece 113' -> ('One piece', '113')
+    """
+    if not titulo_com_volume:
+        return None
+
+    titulo_com_volume = str(titulo_com_volume).strip()
+
+    resultado = re.match(
+        r"^(?P<titulo>.+?)\s+(?P<volume>\d+)$",
+        titulo_com_volume
+    )
+
+    if not resultado:
+        return None
+
+    titulo = resultado.group("titulo").strip()
+    volume = resultado.group("volume")
+
+    if not titulo:
+        return None
+
+    return titulo, volume
+
+
+def construir_url_manga_shelf(titulo_com_volume):
+    """
+    Constrói a URL da capa no Manga Shelf a partir do título
+    e do número do volume.
+    """
+    dados = extrair_titulo_volume(titulo_com_volume)
+
+    if not dados:
+        return None
+
+    titulo, volume = dados
+
+    # Capitaliza cada palavra do título.
+    titulo = titulo.title()
+
+    # Substitui caracteres e espaços por hífens.
+    titulo = re.sub(r"[?:/–\s]+", "-", titulo)
+
+    # Evita hífens consecutivos ou nas extremidades.
+    titulo = re.sub(r"-+", "-", titulo).strip("-")
+
+    # Codifica caracteres especiais para utilização na URL.
+    titulo = quote(titulo, safe="-_.!~*'()")
+
+    return (
+        "https://mangashelf.com.br/images/medium/"
+        f"cover-{titulo}-{volume}.webp"
+    )
+
+
+def buscar_manga_shelf(titulo_com_volume):
+    """
+    Verifica se existe uma capa correspondente no Manga Shelf.
+
+    Retorna a URL quando encontra a imagem ou None quando
+    a imagem não existe ou ocorre um erro na requisição.
+    """
+    url = construir_url_manga_shelf(titulo_com_volume)
+
+    if not url:
+        return None
+
+    try:
+        response = requests.head(
+            url,
+            timeout=5,
+            allow_redirects=True
+        )
+
+        if response.status_code == 200:
+            return url
+
+    except requests.RequestException:
+        pass
+
+    return None
