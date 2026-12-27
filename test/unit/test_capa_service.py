@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import patch, MagicMock
 from requests.exceptions import RequestException
-from app.services.capa_service import buscar_openlibrary, buscar_google_books, obter_capa
+from app.services.capa_service import buscar_openlibrary, buscar_google_books, obter_capa, buscar_manga_shelf, extrair_titulo_volume, construir_url_manga_shelf
 
 class TestCapaService(unittest.TestCase):
     
@@ -98,7 +98,7 @@ class TestCapaService(unittest.TestCase):
         
         self.assertEqual(url, "/static/img/sem_capa.jpg")
     
-    @patch("app.services.capa_service.obter_capa")
+    @patch("app.services.capa_service.pode_tentar_novamente")
     @patch("app.services.capa_service.obter_do_cache")    
     def test_obter_capa_cache_error_valido(self, mock_tentar, mock_cache):
         cache = {}
@@ -135,11 +135,11 @@ class TestCapaService(unittest.TestCase):
         cache = {}
         sheet = MagicMock()
         mock_cache.return_value = None
-        mock_open.return_value = {"status":"FOUND", "url":"https://openlibrary.jpg"}
+        mock_open.return_value = "https://openlibrary.jpg"
         mock_google.return_value = None
         
         url = obter_capa("123", cache, sheet)
-        self.assertEqual(url["url"], "https://openlibrary.jpg")
+        self.assertEqual(url, "https://openlibrary.jpg")
         mock_salvar.assert_called_once()
         
     @patch("app.services.capa_service.salvar_cache")
@@ -186,3 +186,174 @@ class TestCapaService(unittest.TestCase):
         url = obter_capa("123", cache, sheet)
         self.assertEqual(url, "/static/img/sem_capa.jpg")
         mock_salvar.assert_called_once()
+        
+class TestMangaShelf(unittest.TestCase):
+
+    def test_extrair_titulo_volume_sucesso(self):
+        titulo, volume = extrair_titulo_volume("One piece 113")
+        self.assertEqual(titulo, "One piece")
+        self.assertEqual(volume, "113")
+
+    def test_extrair_titulo_volume_titulo_com_numero_na_obra(self):
+        titulo, volume = extrair_titulo_volume("86 Eighty Six 5")
+        self.assertEqual(titulo, "86 Eighty Six")
+        self.assertEqual(volume, "5")
+
+    def test_extrair_titulo_volume_titulo_sem_volume(self):
+        resultado = extrair_titulo_volume("One piece")
+        self.assertIsNone(resultado)
+
+    def test_extrair_titulo_volume_titulo_vazio(self):
+        resultado = extrair_titulo_volume("")
+        self.assertIsNone(resultado)
+        
+    def test_construir_url_manga_shelf_sucesso(self):
+        url = construir_url_manga_shelf("One piece 113")
+        self.assertEqual(
+            url,
+            "https://mangashelf.com.br/images/medium/cover-One-Piece-113.webp"
+        )
+        
+    def test_construir_url_manga_shelf_normaliza_nome(self):
+        url = construir_url_manga_shelf("VINLAND saga 1")
+        self.assertEqual(
+            url,
+            "https://mangashelf.com.br/images/medium/cover-Vinland-Saga-1.webp"
+        )
+
+    def test_construir_url_manga_shelf_titulo_com_caracteres_especiais(self):
+        url = construir_url_manga_shelf("Vinland Saga 1")
+        self.assertEqual(
+            url,
+            "https://mangashelf.com.br/images/medium/cover-Vinland-Saga-1.webp"
+        )
+
+    def test_construir_url_manga_shelf_titulo_invalido(self):
+        self.assertIsNone(construir_url_manga_shelf("One piece"))
+        
+    
+    @patch("app.services.capa_service.requests.head")
+    def test_buscar_manga_shelf_sucesso(self, mock_head):
+        mock_head.return_value.status_code = 200
+        resultado = buscar_manga_shelf("One piece 113")
+        self.assertEqual(
+            resultado,
+            "https://mangashelf.com.br/images/medium/cover-One-Piece-113.webp"
+        )
+        mock_head.assert_called_once()
+
+    @patch("app.services.capa_service.requests.head")
+    def test_buscar_manga_shelf_nao_encontrado(self, mock_head):
+        mock_head.return_value.status_code = 404
+        resultado = buscar_manga_shelf("One piece 113")
+        self.assertIsNone(resultado)
+
+    @patch("app.services.capa_service.requests.head")
+    def test_buscar_manga_shelf_excecao(self, mock_head):
+        mock_head.side_effect = RequestException()
+        resultado = buscar_manga_shelf("One piece 113")
+        self.assertIsNone(resultado)
+
+    @patch("app.services.capa_service.requests.head")
+    def test_buscar_manga_shelf_titulo_invalido(self, mock_head):
+        resultado = buscar_manga_shelf("One piece")
+        self.assertIsNone(resultado)
+        mock_head.assert_not_called()
+        
+    @patch("app.services.capa_service.salvar_cache")
+    @patch("app.services.capa_service.buscar_manga_shelf")
+    @patch("app.services.capa_service.buscar_google_books")
+    @patch("app.services.capa_service.buscar_openlibrary")
+    @patch("app.services.capa_service.obter_do_cache")
+    def test_obter_capa_fallback_manga_shelf(
+        self,
+        mock_cache,
+        mock_open,
+        mock_google,
+        mock_manga,
+        mock_salvar
+    ):
+        mock_cache.return_value = None
+        mock_open.return_value = None
+        mock_google.return_value = None
+        mock_manga.return_value = "https://mangashelf.com.br/capa.webp"
+
+        resultado = obter_capa(
+            "123456",
+            {},
+            MagicMock(),
+            titulo="One piece 113",
+            is_manga=True
+        )
+
+        self.assertEqual(resultado, "https://mangashelf.com.br/capa.webp")
+
+        mock_open.assert_called_once_with("123456")
+        mock_google.assert_called_once_with("123456")
+        mock_manga.assert_called_once_with("One piece 113")
+
+        mock_salvar.assert_called_once_with(
+            unittest.mock.ANY,
+            unittest.mock.ANY,
+            "123456",
+            "https://mangashelf.com.br/capa.webp",
+            "MangaShelf",
+            "FOUND"
+        )
+
+    @patch("app.services.capa_service.salvar_cache")
+    @patch("app.services.capa_service.buscar_manga_shelf")
+    @patch("app.services.capa_service.buscar_google_books")
+    @patch("app.services.capa_service.buscar_openlibrary")
+    @patch("app.services.capa_service.obter_do_cache")
+    def test_obter_capa_manga_sem_isbn(
+        self,
+        mock_cache,
+        mock_open,
+        mock_google,
+        mock_manga,
+        mock_salvar
+    ):
+        mock_manga.return_value = "https://mangashelf.com.br/capa.webp"
+
+        resultado = obter_capa(
+            "",
+            {},
+            MagicMock(),
+            titulo="One piece 113",
+            is_manga=True
+        )
+
+        self.assertEqual(resultado, "https://mangashelf.com.br/capa.webp")
+
+        mock_cache.assert_not_called()
+        mock_open.assert_not_called()
+        mock_google.assert_not_called()
+        mock_manga.assert_called_once_with("One piece 113")
+        mock_salvar.assert_not_called()
+
+    @patch("app.services.capa_service.buscar_manga_shelf")
+    @patch("app.services.capa_service.buscar_google_books")
+    @patch("app.services.capa_service.buscar_openlibrary")
+    @patch("app.services.capa_service.obter_do_cache")
+    def test_obter_capa_livro_comum_nao_consulta_manga_shelf(
+        self,
+        mock_cache,
+        mock_open,
+        mock_google,
+        mock_manga
+    ):
+        mock_cache.return_value = None
+        mock_open.return_value = None
+        mock_google.return_value = None
+
+        resultado = obter_capa(
+            "123456",
+            {},
+            MagicMock(),
+            titulo="One piece 113",
+            is_manga=False
+        )
+
+        self.assertEqual(resultado, "/static/img/sem_capa.jpg")
+        mock_manga.assert_not_called()
